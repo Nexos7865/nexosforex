@@ -239,30 +239,14 @@ export default function Navbar() {
                 </>
               ) : (
                 <div className="flex items-center gap-2">
-                  <div className="hidden lg:flex items-center gap-2 mr-2">
-                    <button
-                      onClick={() => quickDemoLogin("user")}
-                      className="px-2.5 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition-colors cursor-pointer"
-                      title="1-Click Demo Trader with $25k balance"
-                    >
-                      ⚡ Demo Trader
-                    </button>
-                    <button
-                      onClick={() => quickDemoLogin("admin")}
-                      className="px-2.5 py-1 text-[11px] bg-[#00ff88]/10 hover:bg-[#00ff88]/20 text-[#00ff88] rounded-lg border border-[#00ff88]/30 transition-colors cursor-pointer"
-                      title="1-Click Admin Access"
-                    >
-                      👑 Master Admin
-                    </button>
-                  </div>
                   <Link
-                    href="/auth"
+                    href="/login"
                     className="px-4 py-1.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
                   >
                     Log In
                   </Link>
                   <Link
-                    href="/auth?mode=register"
+                    href="/login?mode=register"
                     className="px-4 py-1.5 rounded-lg text-sm font-bold bg-[#00ff88] text-black hover:bg-[#00e67a] shadow-[0_0_12px_rgba(0,255,136,0.3)] transition-all"
                   >
                     Register
@@ -314,25 +298,8 @@ export default function Navbar() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2 mb-3">
-                <button
-                  onClick={() => {
-                    quickDemoLogin("user");
-                    setShowMobileMenu(false);
-                  }}
-                  className="p-2 text-xs font-semibold bg-slate-800 text-white rounded-lg text-center"
-                >
-                  ⚡ Demo Trader
-                </button>
-                <button
-                  onClick={() => {
-                    quickDemoLogin("admin");
-                    setShowMobileMenu(false);
-                  }}
-                  className="p-2 text-xs font-semibold bg-[#00ff88]/20 text-[#00ff88] border border-[#00ff88]/40 rounded-lg text-center"
-                >
-                  👑 Master Admin
-                </button>
+              <div className="mb-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3 text-sm text-slate-400">
+                Sign in to access your trading dashboard, wallet, and support center.
               </div>
             )}
 
@@ -357,14 +324,14 @@ export default function Navbar() {
             {!user && (
               <div className="flex gap-2 pt-2">
                 <Link
-                  href="/auth"
+                  href="/login"
                   onClick={() => setShowMobileMenu(false)}
                   className="flex-1 py-2 text-center text-xs font-semibold bg-slate-800 text-white rounded-lg"
                 >
                   Sign In
                 </Link>
                 <Link
-                  href="/auth?mode=register"
+                  href="/login?mode=register"
                   onClick={() => setShowMobileMenu(false)}
                   className="flex-1 py-2 text-center text-xs font-bold bg-[#00ff88] text-black rounded-lg"
                 >

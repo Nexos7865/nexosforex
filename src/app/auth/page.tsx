@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, Suspense } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -8,10 +9,7 @@ import {
   Mail,
   User,
   KeyRound,
-  ShieldCheck,
-  Zap,
   ArrowRight,
-  Sparkles,
   CheckCircle2,
   AlertCircle
 } from "lucide-react";
@@ -19,7 +17,7 @@ import {
 function AuthContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login, register, quickDemoLogin, user } = useAuth();
+  const { login, register, user } = useAuth();
 
   const [mode, setMode] = useState<"login" | "register">("login");
   const [identifier, setIdentifier] = useState("");
@@ -119,28 +117,38 @@ function AuthContent() {
   };
 
   return (
-    <div className="min-h-[90vh] bg-[#070b14] flex items-center justify-center px-4 py-12 relative overflow-hidden">
-      
-      {/* Background Neon Ambient Glows */}
+    <div className="min-h-screen bg-[#070b14] px-4 py-4 sm:px-6 sm:py-6 relative overflow-hidden">
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#00ff88]/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#00e5ff]/10 rounded-full blur-3xl pointer-events-none" />
 
-      <div className="w-full max-w-md bg-[#0d1424] border border-[#00ff88]/20 rounded-3xl p-8 shadow-[0_0_50px_rgba(0,0,0,0.8)] relative z-10">
-        
-        {/* Brand Header */}
-        <div className="text-center space-y-2 mb-6">
-          <div className="inline-flex w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#00ff88] to-[#00b4d8] items-center justify-center font-black text-black text-2xl shadow-[0_0_20px_rgba(0,255,136,0.4)] mb-1">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between rounded-full border border-slate-800/70 bg-[#0d1424]/80 px-4 py-3 backdrop-blur-sm sm:px-6">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#00ff88] to-[#00b4d8] font-black text-lg text-black shadow-[0_0_20px_rgba(0,255,136,0.4)]">
             N
           </div>
-          <h2 className="text-2xl font-black text-white tracking-tight">
+          <div className="text-sm font-black tracking-tight text-white">
             NEXOS<span className="text-[#00ff88]">FOREX</span>
-          </h2>
-          <p className="text-xs text-slate-400">
-            {mode === "login"
-              ? "Access your institutional trading dashboard & portfolio"
-              : "Register with an official VIP invitation code"}
-          </p>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/login"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+          >
+            Log In
+          </Link>
+          <Link
+            href="/login?mode=register"
+            className="rounded-lg bg-[#00ff88] px-3 py-2 text-sm font-bold text-black transition-colors hover:bg-[#00e67a]"
+          >
+            Register
+          </Link>
         </div>
+      </div>
+
+      <div className="mx-auto flex min-h-[calc(100vh-7rem)] max-w-md items-center justify-center px-0 py-8 sm:py-10">
+        <div className="w-full bg-[#0d1424] border border-[#00ff88]/20 rounded-3xl p-8 shadow-[0_0_50px_rgba(0,0,0,0.8)] relative z-10">
 
         {/* Tab Switcher */}
         <div className="grid grid-cols-2 p-1 bg-[#121c32] rounded-xl mb-6 border border-slate-800 text-xs font-bold">
@@ -349,35 +357,13 @@ function AuthContent() {
               disabled={isSubmitting}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#10b981] hover:from-[#00e67a] hover:to-[#059669] text-black font-extrabold text-xs shadow-[0_0_15px_rgba(0,255,136,0.3)] transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
             >
-              {isSubmitting ? "Creating Account..." : "Create Account ($50 Bonus)"}
+              {isSubmitting ? "Creating Account..." : "Create Account →"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
         )}
 
-        {/* 1-Click Fast Sandbox Demo Switchers */}
-        <div className="mt-6 pt-5 border-t border-slate-800 space-y-2 text-center">
-          <p className="text-[11px] uppercase font-bold tracking-wider text-slate-400">
-            Quick Sandbox Testing Pass
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => quickDemoLogin("user")}
-              type="button"
-              className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors cursor-pointer"
-            >
-              ⚡ Demo Trader
-            </button>
-            <button
-              onClick={() => quickDemoLogin("admin")}
-              type="button"
-              className="py-2 px-3 rounded-xl bg-[#00ff88]/15 hover:bg-[#00ff88]/25 text-[#00ff88] text-xs font-bold border border-[#00ff88]/40 transition-colors cursor-pointer"
-            >
-              👑 Master Admin
-            </button>
-          </div>
         </div>
-
       </div>
     </div>
   );

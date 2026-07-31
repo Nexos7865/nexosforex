@@ -26,6 +26,39 @@ interface SupportMessage {
   createdAt: string;
 }
 
+const supportCategories = [
+  {
+    id: "deposit",
+    label: "💰 OTC Deposit & Funding",
+    desc: "USDT TRC20/ERC20 Escrow details",
+    welcome: "Welcome to Deposit Support! Send USDT via TRC20/ERC20/BEP20 networks. Please share your deposit amount and preferred network to get wallet address.",
+  },
+  {
+    id: "withdrawal",
+    label: "💸 Withdrawal Inquiries",
+    desc: "Audit and transaction speed",
+    welcome: "Welcome to Withdrawal Support! Please share your withdrawal request ID or transaction hash. We'll check the status and processing time (usually 15-30 minutes).",
+  },
+  {
+    id: "kyc",
+    label: "🆔 KYC Identity Verification",
+    desc: "Document review status",
+    welcome: "Welcome to KYC Support! Please share your submission ID or issue with document verification. Our compliance team will review within 24 hours.",
+  },
+  {
+    id: "trade",
+    label: "📈 Leverage & Margin Trading",
+    desc: "Liquidation and position assistance",
+    welcome: "Welcome to Margin Support! Get help with leverage settings (up to 100x), liquidation prices, position sizing, and margin call assistance.",
+  },
+  {
+    id: "general",
+    label: "🛡️ Account Security & 2FA",
+    desc: "Password reset and settings",
+    welcome: "Welcome to Security Support! Get help with password reset, 2FA setup/recovery, suspicious activity, or account access issues.",
+  },
+];
+
 function SupportContent() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
@@ -57,6 +90,12 @@ function SupportContent() {
   useEffect(() => {
     loadMessages();
   }, [user?.id]);
+
+  useEffect(() => {
+    setMessages([]);
+    setInputText("");
+    setIsSending(false);
+  }, [selectedCategory]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -105,6 +144,8 @@ function SupportContent() {
     }
   };
 
+  const activeCategory = supportCategories.find((cat) => cat.id === selectedCategory) || supportCategories[0];
+
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -140,13 +181,7 @@ function SupportContent() {
             <div className="bg-[#0c1220] border border-slate-800 rounded-3xl p-5 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Choose Query Category</h3>
               <div className="space-y-1.5">
-                {[
-                  { id: "deposit", label: "💰 OTC Deposit & Funding", desc: "USDT TRC20/ERC20 Escrow details" },
-                  { id: "withdrawal", label: "💸 Withdrawal Inquiries", desc: "Audit and transaction speed" },
-                  { id: "kyc", label: "🆔 KYC Identity Verification", desc: "Document review status" },
-                  { id: "trade", label: "📈 Leverage & Margin Trading", desc: "Liquidation and position assistance" },
-                  { id: "general", label: "🛡️ Account Security & 2FA", desc: "Password reset and settings" },
-                ].map((cat) => (
+                {supportCategories.map((cat) => (
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
@@ -207,15 +242,15 @@ function SupportContent() {
 
             {/* Chat Feed */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
-              <div className="p-3.5 rounded-2xl bg-slate-800/40 border border-slate-700/40 text-xs text-slate-300 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-[#00ff88]">
-                  <Sparkles className="w-4 h-4" />
-                  Nexos Institutional Concierge
+              {messages.length === 0 && (
+                <div className="p-3.5 rounded-2xl bg-slate-800/40 border border-slate-700/40 text-xs text-slate-300 space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-[#00ff88]">
+                    <Sparkles className="w-4 h-4" />
+                    Nexos Institutional Concierge
+                  </div>
+                  <p>{activeCategory.welcome}</p>
                 </div>
-                <p>
-                  Welcome to NexosForex Priority Trading Desk! For instant OTC deposits (USDT TRC20/ERC20/BEP20), please send your request below. A senior broker agent is assigned to your account session.
-                </p>
-              </div>
+              )}
 
               {messages.map((m) => {
                 const isUser = m.sender === "user";

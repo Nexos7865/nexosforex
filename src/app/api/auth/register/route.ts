@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { users, invitationCodes, transactions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { seedDatabase } from "@/db/seed";
+import { recordLoginHistory } from "@/lib/db-helpers";
 
 export async function POST(req: NextRequest) {
   await seedDatabase();
@@ -60,7 +61,6 @@ export async function POST(req: NextRequest) {
     // Create user
     const newUserId = "usr_" + Math.random().toString(36).substring(2, 10);
     const myReferralCode = "NX_" + Math.random().toString(36).substring(2, 7).toUpperCase();
-    const initialUsdt = 10000 + validBonus; // Base demo grant + invite bonus
 
     const [newUser] = await db.insert(users).values({
       id: newUserId,
@@ -72,26 +72,14 @@ export async function POST(req: NextRequest) {
       role: "user",
       invitationCodeUsed: cleanInvCode,
       myReferralCode: myReferralCode,
-      usdtBalance: initialUsdt.toFixed(4),
+      usdtBalance: "0.0000",
       lockedMargin: "0.0000",
       kycStatus: "not_submitted",
       twoFactorEnabled: false,
       status: "active",
     }).returning();
 
-    // Log bonus transaction
-    await db.insert(transactions).values({
-      id: "tx_" + Math.random().toString(36).substring(2, 10),
-      userId: newUser.id,
-      type: "REFERRAL_BONUS",
-      asset: "USDT",
-      amount: validBonus.toFixed(4),
-      fee: "0.0000",
-      status: "COMPLETED",
-      network: "INTERNAL",
-      description: `Welcome bonus applied with code ${cleanInvCode}`,
-    });
-
+    await recordLoginHistory(newUser.id, "email", { userAgent: req.headers.get("user-agent") || "" });
     return NextResponse.json({
       user: {
         id: newUser.id,
@@ -107,6 +95,8 @@ export async function POST(req: NextRequest) {
         kycStatus: newUser.kycStatus,
         twoFactorEnabled: newUser.twoFactorEnabled,
         status: newUser.status,
+        phone: newUser.phone || "",
+        country: newUser.country || "",
       }
     });
 

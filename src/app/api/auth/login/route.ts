@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, or } from "drizzle-orm";
 import { seedDatabase } from "@/db/seed";
+import { recordLoginHistory } from "@/lib/db-helpers";
 
 export async function POST(req: NextRequest) {
   await seedDatabase();
@@ -16,6 +17,7 @@ export async function POST(req: NextRequest) {
 
       if (existingUsers.length > 0) {
         const u = existingUsers[0];
+        await recordLoginHistory(u.id, "google", { userAgent: req.headers.get("user-agent") || "" });
         return NextResponse.json({
           user: {
             id: u.id,
@@ -31,6 +33,8 @@ export async function POST(req: NextRequest) {
             kycStatus: u.kycStatus,
             twoFactorEnabled: u.twoFactorEnabled,
             status: u.status,
+            phone: u.phone || "",
+            country: u.country || "",
           }
         });
       } else {
@@ -49,13 +53,14 @@ export async function POST(req: NextRequest) {
           role: "user",
           invitationCodeUsed: "GOOGLE_DIRECT",
           myReferralCode: referralCode,
-          usdtBalance: "10000.0000", // initial test balance
+          usdtBalance: "0.0000",
           lockedMargin: "0.0000",
           kycStatus: "not_submitted",
           twoFactorEnabled: false,
           status: "active",
         }).returning();
 
+        await recordLoginHistory(newUser.id, "google", { userAgent: req.headers.get("user-agent") || "" });
         return NextResponse.json({
           user: {
             id: newUser.id,
@@ -71,6 +76,8 @@ export async function POST(req: NextRequest) {
             kycStatus: newUser.kycStatus,
             twoFactorEnabled: newUser.twoFactorEnabled,
             status: newUser.status,
+            phone: newUser.phone || "",
+            country: newUser.country || "",
           }
         });
       }
@@ -98,6 +105,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
     }
 
+    await recordLoginHistory(u.id, "email", { userAgent: req.headers.get("user-agent") || "" });
     return NextResponse.json({
       user: {
         id: u.id,
@@ -113,6 +121,8 @@ export async function POST(req: NextRequest) {
         kycStatus: u.kycStatus,
         twoFactorEnabled: u.twoFactorEnabled,
         status: u.status,
+        phone: u.phone || "",
+        country: u.country || "",
       }
     });
 

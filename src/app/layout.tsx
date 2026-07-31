@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
-import Navbar from "@/components/layout/Navbar";
-import PriceTickerBar from "@/components/layout/PriceTickerBar";
-import Footer from "@/components/layout/Footer";
-import LiveChatWidget from "@/components/support/LiveChatWidget";
+import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "NexosForex | Institutional Crypto & Forex Trading Terminal",
@@ -17,13 +14,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className="dark">
       <body className="bg-[#080c14] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-[#00ff88] selection:text-black">
         <AuthProvider>
-          <PriceTickerBar />
-          <Navbar />
-          <main className="flex-1">
-            {children}
-          </main>
-          <Footer />
-          <LiveChatWidget />
+          <Suspense fallback={<div className="min-h-screen bg-[#070b14]" />}> 
+            <AppShell>{children}</AppShell>
+          </Suspense>
         </AuthProvider>
       </body>
     </html>

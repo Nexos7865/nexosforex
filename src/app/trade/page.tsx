@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, Suspense, lazy } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { DEFAULT_MARKETS, MarketTicker } from "@/lib/market-data";
-import CandlestickChart from "@/components/trading/CandlestickChart";
+
+const CandlestickChart = lazy(() => import("@/components/trading/CandlestickChart"));
 import {
   TrendingUp,
   TrendingDown,
@@ -325,16 +326,18 @@ function TradeContent() {
 
         {/* Center Col: Candlestick Chart (6 cols) */}
         <div className="xl:col-span-6 flex flex-col space-y-4">
-          <CandlestickChart
-            symbol={currentMarket.symbol}
-            pair={currentMarket.pair}
-            currentPrice={currentMarket.price}
-            change24h={currentMarket.change24h}
-            high24h={currentMarket.high24h}
-            low24h={currentMarket.low24h}
-            volume24h={currentMarket.volume24h}
-            decimalPlaces={currentMarket.decimalPlaces}
-          />
+          <Suspense fallback={<div className="h-[320px] w-full animate-pulse rounded-2xl bg-slate-900/60" />}>
+            <CandlestickChart
+              symbol={currentMarket.symbol}
+              pair={currentMarket.pair}
+              currentPrice={currentMarket.price}
+              change24h={currentMarket.change24h}
+              high24h={currentMarket.high24h}
+              low24h={currentMarket.low24h}
+              volume24h={currentMarket.volume24h}
+              decimalPlaces={currentMarket.decimalPlaces}
+            />
+          </Suspense>
         </div>
 
         {/* Right Col: Order Placement Desk & Leverage (3 cols) */}

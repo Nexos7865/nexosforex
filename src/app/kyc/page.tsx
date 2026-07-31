@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { countries } from "@/lib/countries";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -28,8 +29,12 @@ export default function KycPage() {
   const [idType, setIdType] = useState("passport");
   const [idNumber, setIdNumber] = useState("");
   const [residentialAddress, setResidentialAddress] = useState("");
-  const [docFrontUrl, setDocFrontUrl] = useState("https://images.unsplash.com/photo-1544717305-2782549b5136?w=600&auto=format&fit=crop&q=80");
-  const [selfieUrl, setSelfieUrl] = useState("https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=400&auto=format&fit=crop&q=80");
+  const [docFrontUrl, setDocFrontUrl] = useState("");
+  const [selfieUrl, setSelfieUrl] = useState("");
+  const [selfieMode, setSelfieMode] = useState<"upload" | "camera">("upload");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const selfieUploadInputRef = useRef<HTMLInputElement>(null);
+  const selfieCameraInputRef = useRef<HTMLInputElement>(null);
 
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,9 +59,30 @@ export default function KycPage() {
     fetchKycStatus();
   }, [user?.id]);
 
+  const handleFileSelection = (event: React.ChangeEvent<HTMLInputElement>, target: "front" | "selfie") => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      if (target === "front") {
+        setDocFrontUrl(result);
+      } else {
+        setSelfieUrl(result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.id) return;
+
+    if (!docFrontUrl || !selfieUrl) {
+      setFeedbackMsg({ type: "error", text: "Please upload both your ID front side and a fresh selfie before submitting." });
+      return;
+    }
 
     setIsSubmitting(true);
     setFeedbackMsg(null);
@@ -217,15 +243,11 @@ export default function KycPage() {
                   onChange={(e) => setCountry(e.target.value)}
                   className="w-full bg-[#121a2d] border border-slate-800 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-[#00ff88] disabled:opacity-60"
                 >
-                  <option value="United States">United States</option>
-                  <option value="United Kingdom">United Kingdom</option>
-                  <option value="Pakistan">Pakistan</option>
-                  <option value="India">India</option>
-                  <option value="United Arab Emirates">United Arab Emirates</option>
-                  <option value="Germany">Germany</option>
-                  <option value="Canada">Canada</option>
-                  <option value="Australia">Australia</option>
-                  <option value="Singapore">Singapore</option>
+                  {countries.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -270,26 +292,94 @@ export default function KycPage() {
               />
             </div>
 
-            {/* Document Upload Simulator */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-[#090d18] border border-slate-800 space-y-2">
-                <span className="text-slate-300 font-bold block">Document Front Image</span>
-                <div className="h-28 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 relative group">
-                  <img src={docFrontUrl} alt="Doc preview" className="w-full h-full object-cover opacity-80" />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-[11px] font-semibold gap-1">
-                    <Upload className="w-3.5 h-3.5" /> ID Scanned
-                  </div>
+            <div className="grid grid-cols-1 gap-4 pt-2">
+              <div className="p-4 rounded-2xl bg-[#090d18] border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-300 font-bold block">ID Front Side Only</span>
+                  <span className="text-[10px] uppercase tracking-wide text-slate-500">Required</span>
                 </div>
+                <div className="h-32 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 relative group">
+                  {docFrontUrl ? (
+                    <img src={docFrontUrl} alt="ID front preview" className="w-full h-full object-cover opacity-90" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-center text-slate-500 text-[11px] px-4">
+                      Upload the front side of your government-issued ID.
+                    </div>
+                  )}
+                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileSelection(e, "front")}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-[11px] font-semibold text-slate-200 hover:border-[#00ff88] hover:text-white"
+                >
+                  Upload ID Front Photo
+                </button>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#090d18] border border-slate-800 space-y-2">
-                <span className="text-slate-300 font-bold block">Selfie with ID</span>
-                <div className="h-28 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 relative group">
-                  <img src={selfieUrl} alt="Selfie preview" className="w-full h-full object-cover opacity-80" />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-[11px] font-semibold gap-1">
-                    <Upload className="w-3.5 h-3.5" /> Biometric Matched
-                  </div>
+              <div className="p-4 rounded-2xl bg-[#090d18] border border-slate-800 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-300 font-bold block">Fresh Selfie</span>
+                  <span className="text-[10px] uppercase tracking-wide text-slate-500">Required</span>
                 </div>
+                <p className="text-[11px] text-slate-400">
+                  Please upload your own current live selfie. A recent, clear photo is required and a saved image is not acceptable.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelfieMode("upload")}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold ${selfieMode === "upload" ? "bg-[#00ff88] text-black" : "bg-slate-900 text-slate-300"}`}
+                  >
+                    Upload from device
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelfieMode("camera")}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold ${selfieMode === "camera" ? "bg-[#00ff88] text-black" : "bg-slate-900 text-slate-300"}`}
+                  >
+                    Take live photo
+                  </button>
+                </div>
+                <div className="h-32 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 relative group">
+                  {selfieUrl ? (
+                    <img src={selfieUrl} alt="Selfie preview" className="w-full h-full object-cover opacity-90" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-center text-slate-500 text-[11px] px-4">
+                      {selfieMode === "camera"
+                        ? "Use your webcam to capture a fresh selfie."
+                        : "Upload a current selfie taken now from your device."}
+                    </div>
+                  )}
+                </div>
+                <input
+                  ref={selfieUploadInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handleFileSelection(e, "selfie")}
+                  className="hidden"
+                />
+                <input
+                  ref={selfieCameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => handleFileSelection(e, "selfie")}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => (selfieMode === "camera" ? selfieCameraInputRef.current?.click() : selfieUploadInputRef.current?.click())}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-[11px] font-semibold text-slate-200 hover:border-[#00ff88] hover:text-white"
+                >
+                  {selfieMode === "camera" ? "Open Camera / Webcam" : "Upload Current Selfie"}
+                </button>
               </div>
             </div>
 

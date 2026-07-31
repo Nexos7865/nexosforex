@@ -36,6 +36,8 @@ export async function GET(req: NextRequest) {
         kycStatus: u.kycStatus,
         twoFactorEnabled: u.twoFactorEnabled,
         status: u.status,
+        phone: u.phone || "",
+        country: u.country || "",
       }
     });
   } catch (error: any) {

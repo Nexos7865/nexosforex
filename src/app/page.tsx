@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { DEFAULT_MARKETS, MarketTicker } from "@/lib/market-data";
 import {
@@ -28,7 +29,8 @@ import {
 import DepositModal from "@/components/modals/DepositModal";
 
 export default function DashboardPage() {
-  const { user, quickDemoLogin } = useAuth();
+  const router = useRouter();
+  const { user, isLoading } = useAuth();
   const [markets, setMarkets] = useState<MarketTicker[]>(DEFAULT_MARKETS);
   const [isLoadingMarkets, setIsLoadingMarkets] = useState(false);
   const [marketFilter, setMarketFilter] = useState<"all" | "crypto" | "forex" | "commodity">("all");
@@ -62,7 +64,10 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!isLoading && !user?.id) {
+      router.replace("/login");
+      return;
+    }
     async function loadPositions() {
       try {
         const res = await fetch(`/api/positions?userId=${user?.id}`);
@@ -73,7 +78,7 @@ export default function DashboardPage() {
       } catch (err) {}
     }
     loadPositions();
-  }, [user?.id]);
+  }, [router, user?.id, isLoading]);
 
   // Filtered markets
   const filteredMarkets = markets.filter((m) => {
@@ -83,58 +88,47 @@ export default function DashboardPage() {
   });
 
   // Calculate live portfolio statistics
-  const totalBalance = user ? Number(user.usdtBalance) + Number(user.lockedMargin) : 24850.50;
-  const availableBalance = user ? Number(user.usdtBalance) : 21450.50;
-  const lockedMargin = user ? Number(user.lockedMargin) : 3400.00;
-  const unrealizedPnlTotal = recentPositions.reduce((acc, curr) => acc + (Number(curr.unrealizedPnl) || 0), 919.70);
-  const pnlPercent = (unrealizedPnlTotal / (lockedMargin || 1)) * 100;
+  const totalBalance = user ? Number(user.usdtBalance) + Number(user.lockedMargin) : 0;
+  const availableBalance = user ? Number(user.usdtBalance) : 0;
+  const lockedMargin = user ? Number(user.lockedMargin) : 0;
+  const unrealizedPnlTotal = recentPositions.reduce((acc, curr) => acc + (Number(curr.unrealizedPnl) || 0), 0);
+  const pnlPercent = lockedMargin > 0 ? (unrealizedPnlTotal / lockedMargin) * 100 : 0;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#080c14] flex items-center justify-center text-slate-400 text-sm">
+        Loading your dashboard...
+      </div>
+    );
+  }
+
+  if (!user?.id) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-[#080c14] pb-20 text-slate-100">
-      
-      {/* Top Banner for non-logged in or quick onboarding */}
-      {!user && (
-        <div className="bg-gradient-to-r from-[#00ff88]/15 via-[#00e5ff]/10 to-transparent border-b border-[#00ff88]/30 px-4 py-3">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#00ff88] pulse-dot" />
-              <p className="text-xs font-semibold text-slate-200">
-                🚀 <strong className="text-[#00ff88]">NexosForex Demo Station:</strong> Experience real-time institutional crypto & forex trading with $25,000 credit.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => quickDemoLogin("user")}
-                className="px-3 py-1 text-xs font-bold bg-[#00ff88] text-black rounded-lg hover:bg-[#00e67a] shadow-[0_0_12px_rgba(0,255,136,0.3)] transition-all cursor-pointer"
-              >
-                1-Click Trader Access
-              </button>
-              <Link
-                href="/auth?mode=register"
-                className="px-3 py-1 text-xs font-semibold bg-slate-800 text-slate-200 rounded-lg hover:bg-slate-700 transition-colors"
-              >
-                Create Account
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-8">
 
         {/* 1. Header & User Greeting Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-                Institutional <span className="text-[#00ff88]">Terminal</span>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                <span className="text-white">Nexos</span>
+                <span className="text-[#00ff88]">Forex</span>
               </h1>
-              <span className="bg-[#00ff88]/10 text-[#00ff88] border border-[#00ff88]/30 text-[10px] uppercase font-bold px-2 py-0.5 rounded-full">
-                CoinGecko Live
-              </span>
             </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Welcome back, <strong className="text-slate-200">{user ? user.fullName || user.username : "Guest Trader"}</strong> &bull; Ultra-low spread market execution active
+            <p className="text-sm sm:text-base text-slate-300 mt-2 max-w-2xl leading-relaxed">
+              Welcome back, <strong className="text-slate-100">{user.fullName || user.username}</strong>! Our{" "}
+              <span className="font-semibold text-[#00ff88] drop-shadow-[0_0_10px_rgba(0,255,136,0.3)]">
+                AI Agents
+              </span>{" "}
+              are here to help you{" "}
+              <span className="font-semibold text-[#8bffbf] drop-shadow-[0_0_8px_rgba(139,255,191,0.25)]">
+                maximize your profits
+              </span>{" "}
+              with smart trading insights and real-time market analysis.
             </p>
           </div>
 
@@ -190,9 +184,9 @@ export default function DashboardPage() {
 
                 <div className="text-right">
                   <span className="text-[11px] uppercase font-bold text-slate-400 block">24h Net P&L</span>
-                  <div className="flex items-center justify-end gap-1.5 mt-1 font-mono font-bold text-sm text-emerald-400">
-                    <TrendingUp className="w-4 h-4" />
-                    +${unrealizedPnlTotal.toFixed(2)} (+{pnlPercent.toFixed(2)}%)
+                  <div className={`flex items-center justify-end gap-1.5 mt-1 font-mono font-bold text-sm ${unrealizedPnlTotal >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                    {unrealizedPnlTotal >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+                    {unrealizedPnlTotal >= 0 ? "+" : ""}${unrealizedPnlTotal.toFixed(2)} ({pnlPercent >= 0 ? "+" : ""}{pnlPercent.toFixed(2)}%)
                   </div>
                 </div>
               </div>
@@ -271,7 +265,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800/60">
                 <span className="text-xs text-slate-400">Open Long/Short Positions</span>
                 <span className="text-sm font-mono font-bold text-[#00ff88]">
-                  {recentPositions.length || 3} Active Trades
+                  {recentPositions.length || 0} Active Trade{recentPositions.length === 1 ? "" : "s"}
                 </span>
               </div>
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900/60 border border-slate-800/60">
@@ -450,11 +444,7 @@ export default function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/50 font-mono">
-                  {(recentPositions.length > 0 ? recentPositions : [
-                    { id: "1", symbol: "BTC/USDT", side: "LONG", amount: 0.25, leverage: 20, entryPrice: 68450, margin: 855.62, unrealizedPnl: 350.00, pnlPercentage: 40.90 },
-                    { id: "2", symbol: "ETH/USDT", side: "LONG", amount: 3.5, leverage: 15, entryPrice: 3480, margin: 812.00, unrealizedPnl: 403.20, pnlPercentage: 49.65 },
-                    { id: "3", symbol: "XAU/USD", side: "LONG", amount: 5.0, leverage: 50, entryPrice: 2645.5, margin: 264.55, unrealizedPnl: 166.50, pnlPercentage: 62.94 },
-                  ]).map((pos) => {
+                  {(recentPositions.length > 0 ? recentPositions : []).map((pos) => {
                     const isProfit = Number(pos.unrealizedPnl) >= 0;
                     return (
                       <tr key={pos.id} className="hover:bg-slate-800/40">

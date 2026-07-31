@@ -13,8 +13,10 @@ export const users = pgTable("users", {
   myReferralCode: text("my_referral_code").notNull().unique(),
   
   // Balances
-  usdtBalance: numeric("usdt_balance", { precision: 18, scale: 4 }).default("10000.0000").notNull(), // Demo initial grant
+  usdtBalance: numeric("usdt_balance", { precision: 18, scale: 4 }).default("0.0000").notNull(),
   lockedMargin: numeric("locked_margin", { precision: 18, scale: 4 }).default("0.0000").notNull(),
+  phone: text("phone").default(""),
+  country: text("country").default(""),
   
   // KYC Status
   kycStatus: text("kyc_status").default("not_submitted").notNull(), // 'not_submitted' | 'pending' | 'verified' | 'rejected'
@@ -135,6 +137,16 @@ export const referrals = pgTable("referrals", {
   bonusEarned: numeric("bonus_earned", { precision: 12, scale: 2 }).default("25.00").notNull(),
   tradingVolume: numeric("trading_volume", { precision: 18, scale: 2 }).default("0.00").notNull(),
   status: text("status").default("active").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Login History
+export const loginHistory = pgTable("login_history", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  loginType: text("login_type").default("email").notNull(),
+  ipAddress: text("ip_address").default(""),
+  userAgent: text("user_agent").default(""),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
