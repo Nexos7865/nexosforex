@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     const u = userRecords[0];
 
     // Simple password check (for production hashes or sandbox demo)
-    if (u.passwordHash !== password && u.passwordHash !== "oauth_google") {
+    if (u.passwordHash !== password) {
       return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
     }
 
