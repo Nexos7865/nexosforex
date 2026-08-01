@@ -6,22 +6,21 @@ import { useAuth } from "@/context/AuthContext";
 import {
   Headphones,
   Send,
-  ShieldCheck,
   Zap,
-  HelpCircle,
-  MessageSquare,
   Sparkles,
-  User,
-  Clock,
-  CheckCircle2
+  Copy,
+  Check,
+  ShieldCheck
 } from "lucide-react";
 import DepositModal from "@/components/modals/DepositModal";
 
 interface SupportMessage {
   id: string;
-  sender: string;
+  senderType: string;
   senderName: string;
   message: string;
+  messageType?: string;
+  attachments?: string;
   category?: string;
   createdAt: string;
 }
@@ -31,31 +30,31 @@ const supportCategories = [
     id: "deposit",
     label: "💰 OTC Deposit & Funding",
     desc: "USDT TRC20/ERC20 Escrow details",
-    welcome: "Welcome to Deposit Support! Send USDT via TRC20/ERC20/BEP20 networks. Please share your deposit amount and preferred network to get wallet address.",
+    welcome: "Welcome to Deposit Support! Share your preferred network and amount and a support agent will guide you through the next step.",
   },
   {
     id: "withdrawal",
     label: "💸 Withdrawal Inquiries",
     desc: "Audit and transaction speed",
-    welcome: "Welcome to Withdrawal Support! Please share your withdrawal request ID or transaction hash. We'll check the status and processing time (usually 15-30 minutes).",
+    welcome: "Welcome to Withdrawal Support! Share your withdrawal request or transaction hash and we will help verify the status.",
   },
   {
     id: "kyc",
     label: "🆔 KYC Identity Verification",
     desc: "Document review status",
-    welcome: "Welcome to KYC Support! Please share your submission ID or issue with document verification. Our compliance team will review within 24 hours.",
+    welcome: "Welcome to KYC Support! Our compliance desk can help confirm the current verification status and next steps.",
   },
   {
     id: "trade",
     label: "📈 Leverage & Margin Trading",
     desc: "Liquidation and position assistance",
-    welcome: "Welcome to Margin Support! Get help with leverage settings (up to 100x), liquidation prices, position sizing, and margin call assistance.",
+    welcome: "Welcome to Margin Support! We can help with leverage settings, liquidation guidance, and trade execution questions.",
   },
   {
     id: "general",
     label: "🛡️ Account Security & 2FA",
     desc: "Password reset and settings",
-    welcome: "Welcome to Security Support! Get help with password reset, 2FA setup/recovery, suspicious activity, or account access issues.",
+    welcome: "Welcome to Security Support! We can help with access issues, 2FA recovery, or account safety questions.",
   },
 ];
 
@@ -67,6 +66,8 @@ function SupportContent() {
   const [selectedCategory, setSelectedCategory] = useState("deposit");
   const [isSending, setIsSending] = useState(false);
   const [showDepositModal, setShowDepositModal] = useState(false);
+  const [hasUnreadReply, setHasUnreadReply] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -83,42 +84,66 @@ function SupportContent() {
       if (res.ok) {
         const data = await res.json();
         setMessages(data.messages || []);
+        setHasUnreadReply((data.unreadCount || 0) > 0);
       }
-    } catch (err) {}
+    } catch (err) {
+      console.error("Support message load error:", err);
+    }
   };
 
   useEffect(() => {
-    loadMessages();
+    if (!user?.id) return;
+    void loadMessages();
+    const interval = window.setInterval(() => {
+      void loadMessages();
+    }, 4000);
+    return () => window.clearInterval(interval);
   }, [user?.id]);
 
   useEffect(() => {
     setMessages([]);
     setInputText("");
     setIsSending(false);
-  }, [selectedCategory]);
+    if (!user?.id) return;
+    const initializeChat = async () => {
+      try {
+        const res = await fetch("/api/support/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: user.id, category: selectedCategory, action: "initialize" }),
+        });
+        if (res.ok) {
+          await loadMessages();
+        }
+      } catch (err) {
+        console.error("Support auto-reply error:", err);
+      }
+    };
+    void initializeChat();
+  }, [selectedCategory, user?.id]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const handleCopy = async (value: string, messageId: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(messageId);
+      setTimeout(() => setCopiedId(null), 1400);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() || !user?.id) return;
 
     const text = inputText.trim();
+    const messageType = /^(0x[a-fA-F0-9]{40,})$/i.test(text) ? "wallet_address" : "text";
     setInputText("");
     setIsSending(true);
-
-    const tempUserMsg: SupportMessage = {
-      id: "temp_" + Date.now(),
-      sender: "user",
-      senderName: user.username,
-      message: text,
-      category: selectedCategory,
-      createdAt: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, tempUserMsg]);
 
     try {
       const res = await fetch("/api/support/messages", {
@@ -128,14 +153,12 @@ function SupportContent() {
           userId: user.id,
           message: text,
           category: selectedCategory,
+          messageType,
         }),
       });
 
       if (res.ok) {
-        const data = await res.json();
-        if (data.supportReply) {
-          setMessages((prev) => [...prev.filter((m) => m.id !== tempUserMsg.id), data.userMessage, data.supportReply]);
-        }
+        await loadMessages();
       }
     } catch (err) {
       console.error("Support message error:", err);
@@ -149,8 +172,6 @@ function SupportContent() {
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
-        
-        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <div className="flex items-center gap-2">
@@ -173,10 +194,7 @@ function SupportContent() {
           </button>
         </div>
 
-        {/* Live Support Layout Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          {/* Support Channels & FAQ (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
             <div className="bg-[#0c1220] border border-slate-800 rounded-3xl p-5 space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">Choose Query Category</h3>
@@ -217,10 +235,7 @@ function SupportContent() {
             </div>
           </div>
 
-          {/* Real-time Interactive Chat Terminal (8 cols) */}
           <div className="lg:col-span-8 bg-[#0c1220] border border-slate-800 rounded-3xl overflow-hidden shadow-2xl flex flex-col h-[600px]">
-            
-            {/* Chat Top Banner */}
             <div className="p-4 bg-[#101b30] border-b border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-[#00ff88]/20 border border-[#00ff88]/40 flex items-center justify-center text-[#00ff88]">
@@ -229,6 +244,7 @@ function SupportContent() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-bold text-white">Nexos VIP Broker Live Session</h3>
+                    {hasUnreadReply ? <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-semibold">New reply</span> : null}
                     <span className="w-2.5 h-2.5 rounded-full bg-[#00ff88] pulse-dot" />
                   </div>
                   <p className="text-[11px] text-slate-400">Encrypted Institutional Support Desk</p>
@@ -240,7 +256,6 @@ function SupportContent() {
               </span>
             </div>
 
-            {/* Chat Feed */}
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {messages.length === 0 && (
                 <div className="p-3.5 rounded-2xl bg-slate-800/40 border border-slate-700/40 text-xs text-slate-300 space-y-1">
@@ -253,20 +268,33 @@ function SupportContent() {
               )}
 
               {messages.map((m) => {
-                const isUser = m.sender === "user";
+                const isUser = m.senderType === "user";
+                const isAdmin = m.senderType === "admin";
+                const isWallet = m.messageType === "wallet_address";
+                const isImage = m.messageType === "image";
                 return (
-                  <div
-                    key={m.id}
-                    className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
-                  >
-                    <div
-                      className={`max-w-[80%] rounded-2xl p-3.5 text-xs leading-relaxed ${
-                        isUser
-                          ? "bg-[#00ff88] text-black font-medium rounded-br-xs shadow-md"
-                          : "bg-[#141f36] text-slate-100 border border-slate-700/60 rounded-bl-xs shadow-md"
-                      }`}
-                    >
-                      <p>{m.message}</p>
+                  <div key={m.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+                    <div className={`max-w-[85%] rounded-2xl p-3.5 text-xs leading-relaxed ${isUser ? "bg-[#00ff88] text-black font-medium rounded-br-xs shadow-md" : "bg-[#141f36] text-slate-100 border border-slate-700/60 rounded-bl-xs shadow-md"}`}>
+                      {isAdmin ? (
+                        <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300">
+                          <ShieldCheck className="w-3 h-3" /> Support Agent
+                        </div>
+                      ) : null}
+                      {isImage && m.attachments ? (
+                        <img src={m.attachments} alt="Support attachment" className="max-h-80 rounded-2xl object-contain" />
+                      ) : isWallet ? (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] uppercase tracking-[0.2em] text-cyan-400">Wallet address</span>
+                            <button onClick={() => void handleCopy(m.message, m.id)} className="rounded-lg bg-slate-900/70 px-2 py-1 text-[10px] font-semibold text-slate-200">
+                              {copiedId === m.id ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            </button>
+                          </div>
+                          <pre className="rounded-xl bg-slate-950/90 p-2 text-[11px] whitespace-pre-wrap break-all">{m.message}</pre>
+                        </div>
+                      ) : (
+                        <p>{m.message}</p>
+                      )}
                     </div>
                     <span className="text-[10px] text-slate-500 mt-1 px-1 font-mono">
                       {new Date(m.createdAt || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -286,7 +314,6 @@ function SupportContent() {
               <div ref={chatEndRef} />
             </div>
 
-            {/* Chat Input */}
             <div className="p-4 bg-[#101b30] border-t border-slate-800">
               {user ? (
                 <form onSubmit={handleSend} className="flex items-center gap-2.5">
@@ -312,11 +339,8 @@ function SupportContent() {
                 </div>
               )}
             </div>
-
           </div>
-
         </div>
-
       </div>
 
       {showDepositModal && (

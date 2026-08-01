@@ -46,13 +46,17 @@ export async function POST(req: NextRequest) {
     // Adjust Balance
     if (action === "adjust_balance" && amount !== undefined) {
       const adjustment = Number(amount);
-      const newBal = Math.max(0, Number(u.usdtBalance) + adjustment);
+      const currentBalance = Number(u.usdtBalance);
+      const newBal = currentBalance + adjustment;
+
+      if (adjustment < 0 && newBal < 0) {
+        return NextResponse.json({ error: "Insufficient balance to deduct this amount." }, { status: 400 });
+      }
 
       await db.update(users)
         .set({ usdtBalance: newBal.toFixed(4), updatedAt: new Date() })
         .where(eq(users.id, userId));
 
-      // Record transaction
       await db.insert(transactions).values({
         id: "tx_adm_" + Math.random().toString(36).substring(2, 9),
         userId,
@@ -60,9 +64,13 @@ export async function POST(req: NextRequest) {
         asset: "USDT",
         amount: adjustment.toFixed(4),
         fee: "0.0000",
+        balanceBefore: currentBalance.toFixed(4),
+        balanceAfter: newBal.toFixed(4),
+        reason: `Admin balance adjustment: ${adjustment >= 0 ? "+" : ""}${adjustment} USDT`,
+        adminId: body.adminId || "admin",
         status: "COMPLETED",
         network: "ADMIN_ADJUSTMENT",
-        description: `Admin manual balance adjustment: ${adjustment >= 0 ? "+" : ""}${adjustment} USDT`,
+        description: `Admin manual balance adjustment`,
       });
 
       return NextResponse.json({

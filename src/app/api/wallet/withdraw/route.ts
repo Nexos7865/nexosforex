@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { users, transactions } from "@/db/schema";
+import { users, transactions, withdrawalRequests } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
@@ -52,12 +52,27 @@ export async function POST(req: NextRequest) {
       asset,
       amount: (-numAmount).toFixed(4),
       fee: fee.toFixed(4),
-      status: "PENDING", // Sent to admin approval queue
+      balanceBefore: available.toFixed(4),
+      balanceAfter: newBal.toFixed(4),
+      status: "PENDING",
       network,
       address,
       txHash,
       description: `Withdrawal of ${numAmount} ${asset} via ${network} to ${address.substring(0, 8)}...`,
     }).returning();
+
+    await db.insert(withdrawalRequests).values({
+      id: `wdreq_${Math.random().toString(36).substring(2, 10)}`,
+      userId,
+      amount: numAmount.toFixed(4),
+      currency: asset,
+      walletAddress: address,
+      network,
+      status: "PENDING",
+      notes: "User initiated withdrawal request",
+      txHash,
+      createdAt: new Date(),
+    });
 
     return NextResponse.json({
       success: true,

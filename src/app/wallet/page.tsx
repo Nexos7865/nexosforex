@@ -1,314 +1,272 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import {
-  Wallet,
-  ArrowUpRight,
-  ArrowDownLeft,
-  Headphones,
-  ShieldCheck,
-  Zap,
-  AlertTriangle,
-  RefreshCw,
-  CheckCircle2,
-  Clock,
-  FileText
-} from "lucide-react";
-import Link from "next/link
-  network?: string;
+import { Wallet, ArrowUpRight, ArrowDownLeft, Headphones, RefreshCw, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
+
+interface WalletSummary {
+  totalEquity: number;
+  availableBalance: number;
+  lockedMargin: number;
+  btcEquivalent: number;
+  kycStatus: string;
+}
+
+interface WalletAsset {
+  asset: string;
+  name: string;
+  network: string;
+  freeBalance: number;
+  inOrders: number;
+  total: number;
+  usdValue: number;
+  icon: string;
+  color: string;
+}
+
+interface WalletTransaction {
+  id: string;
+  type: string;
+  asset: string;
+  amount: number;
+  fee: number;
+  status: string;
+  network: string;
   address?: string;
   txHash?: string;
-  description?: string;
+  description: string;
   createdAt: string;
 }
 
+interface WalletData {
+  summary: WalletSummary;
+  assets: WalletAsset[];
+  transactions: WalletTransaction[];
+}
+
 export default function WalletPage() {
-  const { user, refreshUserData } = useAuth();
-  const [walletData, setWalletData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, isLoading } = useAuth();
+  const [walletData, setWalletData] = useState<WalletData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchW } = useAuth();
-  const [walletData, setWalletData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(true
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  useEffect(() => {
+    const loadWallet = async () => {
+      if (!user?.id) return;
+      setLoading(true);
+      setError(null);
 
-  useEffect(() } = useAuth();
-  const [walletData, setWalletData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(trueter justify-between gap-4 border-b border-slate-800 pb-5">
+      try {
+        const res = await fetch(`/api/wallet?userId=${user.id}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          setError(data?.error || "Unable to load wallet data.");
+          setWalletData(null);
+        } else {
+          setWalletData(data as WalletData);
+        }
+      } catch (err: any) {
+        setError(err?.message || "Unable to load wallet data.");
+        setWalletData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadWallet();
+  }, [user?.id]);
+
+  if (isLoading || loading) {
+    return (
+      <div className="min-h-screen bg-[#080c14] flex items-center justify-center text-slate-400 text-sm">
+        <div className="flex items-center gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin" />
+          Loading wallet data...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user?.id) {
+    return (
+      <div className="min-h-screen bg-[#080c14] flex items-center justify-center text-slate-300 px-4">
+        <div className="max-w-md text-center bg-[#0d1120] border border-slate-800 rounded-3xl p-8 shadow-xl">
+          <h1 className="text-xl font-bold text-white mb-3">Authentication Required</h1>
+          <p className="text-sm text-slate-400 mb-6">Please log in to view your wallet and initiate deposits or withdrawals.</p>
+          <Link href="/login" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#00ff88] text-black font-semibold text-sm hover:bg-[#00e67a] transition">
+            Go to Login
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#070b14] text-slate-100 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-[#00ff88]/10 border border-[#00ff88]/30 flex items-center justify-center text-[#00ff88]">
-                <Wallet className="w-4 h-4" />
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-3xl bg-[#00ff88]/10 border border-[#00ff88]/30 flex items-center justify-center text-[#00ff88]">
+                <Wallet className="w-5 h-5" />
               </div>
-                href="/support?topic=deposit"
-                className="w-full md:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#10b981] hover:from-[#00e67a] hover:to-[#059669] text-black font-extrabold text-xs shadow-[0_0_20px_rgba(0,255,136,0.3)] transition-all flex items-center justify-center gap-2 text-center"
-              >
-                <Headphones className="w-4 h-4" />
-                Contact Deposit Desk
-              </Link>
+              <div>
+                <h1 className="text-2xl font-extrabold text-white">Wallet Overview</h1>
+                <p className="text-sm text-slate-400">Manage your USDT balance, review recent transactions, and request support.</p>
+              </div>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/support?topic=deposit" className="px-4 py-2 rounded-xl bg-[#00ff88] text-black font-semibold text-xs uppercase tracking-[0.08em] shadow-[0_0_12px_rgba(0,255,136,0.25)] hover:bg-[#00e67a] transition">
+              <ArrowUpRight className="w-4 h-4" /> Deposit Support
+            </Link>
+            <Link href="/support?topic=withdrawal" className="px-4 py-2 rounded-xl bg-slate-800 text-white font-semibold text-xs uppercase tracking-[0.08em] border border-slate-700 hover:bg-slate-700 transition flex items-center gap-2">
+              <ArrowDownLeft className="w-4 h-4 text-rose-400" /> Withdrawal Support
+            </Link>
           </div>
         </div>
 
-        {/* 2. Total Balances Card */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-3xl bg-[#0c1220] border border-slate-800 space-y-2">
-            <span className="text-xs uppercase font-bold text-slate-400 flex items-center gap-1.5">
-              <Wallet className="w-4 h-4 text-[#00ff88]" />
-              Total Equity Value (USD)
-            </span>
-            <div className="text-3xl font-mono font-black text-white">
-              ${totalEquity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              <span className="text-xs text-slate-400 font-normal ml-1">USDT</span>
+        {error ? (
+          <div className="rounded-3xl border border-rose-500/30 bg-rose-500/10 p-5 text-sm text-rose-100">
+            <div className="flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4" />
+              Wallet Error
             </div>
-            <span className="text-xs text-slate-400 font-mono block">
-              ≈ {(totalEquity / 68940).toFixed(4)} BTC
-            <Link
-              href="/support?topic=deposit"
-              className="px-4 py-2 rounded-xl bg-[#00ff88] text-black font-extrabold text-xs shadow-[0_0_15px_rgba(0,255,136,0.3)] hover:bg-[#00e67a] transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-              Deposit Desk
-            </Link>
-                          className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-white text-xs"
-                          style={{ backgroundColor: item.color || "#334155" }}
-                        >
-                          {item.asset}
-                        </div>
-                        <div>
-                          <span className="font-sans font-bold text-white block">{item.asset}</span>
-                          <span className="text-[10px] text-slate-400 font-sans">{item.name}</span>
-                        </div>
+            <p className="mt-2 text-slate-200">{error}</p>
+          </div>
+        ) : null}
+
+        <div className="grid grid-cols-1 xl:grid-cols-[1.5fr_1fr] gap-6">
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-slate-800 bg-[#0c1220] p-6 shadow-xl">
+              <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                <div>
+                  <span className="text-xs uppercase tracking-[0.2em] text-slate-400">Net Equity</span>
+                  <div className="mt-3 text-4xl font-mono font-black text-white">
+                    ${walletData?.summary.totalEquity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <p className="text-xs text-slate-500 mt-2">Total wallet equity, including available balance and locked margin.</p>
+                </div>
+                <div className="grid gap-3 w-full md:w-auto text-sm">
+                  <div className="rounded-2xl bg-slate-900/70 border border-slate-800 p-4">
+                    <div className="text-slate-400 text-[11px] uppercase tracking-[0.16em]">Available Balance</div>
+                    <div className="mt-2 text-white font-semibold text-lg">${walletData?.summary.availableBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  </div>
+                  <div className="rounded-2xl bg-slate-900/70 border border-slate-800 p-4">
+                    <div className="text-slate-400 text-[11px] uppercase tracking-[0.16em]">Locked Margin</div>
+                    <div className="mt-2 text-amber-400 font-semibold text-lg">${walletData?.summary.lockedMargin.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-3xl border border-slate-800 bg-[#0c1220] p-6 shadow-xl">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Asset Breakdown</h2>
+                  <p className="text-sm text-slate-400">View your current USDT, BTC, ETH, and SOL exposure.</p>
+                </div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-slate-900/80 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                  <Clock className="w-3.5 h-3.5" /> Updated Real-Time
+                </span>
+              </div>
+
+              <div className="grid gap-4">
+                {walletData?.assets.map((asset) => (
+                  <div key={asset.asset} className="rounded-3xl border border-slate-800 bg-[#08101f] p-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-3xl flex items-center justify-center" style={{ backgroundColor: asset.color + "22" }}>
+                        <span className="text-xl font-bold" style={{ color: asset.color }}>{asset.icon}</span>
                       </div>
-                    </td>
-                    <td className="py-4 text-slate-300 font-sans">{item.network}</td>
-                    <td className="py-4 text-slate-200">{Number(item.freeBalance).toFixed(4)}</td>
-                    <td className="py-4 text-amber-400">{Number(item.inOrders).toFixed(4)}</td>
-                    <td className="py-4 text-white font-bold">{Number(item.total).toFixed(4)}</td>
-                    <td className="py-4 text-emerald-400 font-bold">
-                      ${Number(item.usdValue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="py-4 text-right font-sans">
-                      <div className="flex items-center justify-end gap-2">
-                        <Link
-                          href="/support?topic=deposit"
-                          className="px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Deposit
-                        </Link>
-                        <Link
-                          href="/support?topic=withdrawal"
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Withdraw
-                        </Link>
+                      <div>
+                        <div className="text-sm font-semibold text-white">{asset.asset}</div>
+                        <div className="text-[11px] text-slate-500">{asset.name}</div>
                       </div>
-                    </td>
-                  </tr>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm text-slate-400">Free Balance</div>
+                      <div className="mt-1 text-white font-semibold">{asset.freeBalance.toFixed(4)}</div>
+                      <div className="text-xs text-slate-500">${asset.usdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* 4. Transactions Audit History Table */}
-        <div className="bg-[#0c1220] border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Transaction Records</h3>
-            <span className="text-xs text-slate-400">Database Ledger</span>
-          </div>
-
-          <div className="overflow-x-auto">
-            {(!walletData?.transactions || walletData.transactions.length === 0) ? (
-              <div className="text-center py-8 text-slate-500 text-xs">
-                No past transactions recorded yet.
               </div>
-            ) : (
-              <table className="w-full text-left text-xs font-mono">
-                <thead>
-                  <tr className="border-b border-slate-800 text-slate-400 uppercase text-[10px] font-sans">
-                    <th className="pb-3">Tx ID / Date</th>
-                    <th className="pb-3">Type</th>
-                    <th className="pb-3">Amount</th>
-                    <th className="pb-3">Network / Destination</th>
-                    <th className="pb-3">Description</th>
-                    <th className="pb-3 text-right">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60">
-                  {walletData.transactions.map((tx: Transaction) => {
-                    const isPositive = Number(tx.amount) >= 0;
-                    const statusBadge =
-                      tx.status === "COMPLETED" ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" :
-                      tx.status === "PENDING" ? "bg-amber-500/20 text-amber-300 border-amber-500/30" :
-                      "bg-rose-500/20 text-rose-300 border-rose-500/30";
+            </div>
+          </div>
 
-                    return (
-                      <tr key={tx.id} className="hover:bg-slate-800/40">
-                        <td className="py-3.5">
-             Link
-              href="/support?topic=deposit"
-              className="px-4 py-2 rounded-xl bg-[#00ff88] text-black font-extrabold text-xs shadow-[0_0_15px_rgba(0,255,136,0.3)] hover:bg-[#00e67a] transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowUpRight className="w-4 h-4" />
-              Deposit Desk
-            </Link>
-            <Link
-              href="/support?topic=withdrawal"
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowDownLeft className="w-4 h-4 text-rose-400" />
-              Withdrawal Desk
-            </Link    <Link
-                          href="/support?topic=deposit"
-                          className="px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Deposit
-                        </Link>
-                        <Link
-                          href="/support?topic=withdrawal"
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Withdraw
-                        </Linkstatus}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}VIP Deposit Desk</h3>
-                  <span className="text-[10px] text-[#00ff88] bg-[#00ff88]/10 border border-[#00ff88]/30 px-2 py-0.5 rounded-full font-bold">
-                    Admin Controlled
-                  </span>
+          <div className="space-y-6">
+            <div className="rounded-3xl border border-slate-800 bg-[#0c1220] p-6 shadow-xl">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Wallet Summary</h2>
+                  <p className="text-sm text-slate-400">Snapshot of your current account status.</p>
                 </div>
-                <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
-                  💎 VIP Deposit Desk - Please contact our 24/7 Live Support to request a deposit. Our broker team will provide you with a secure wallet address and process your deposit manually
-        <DepositModal isOpen={showDepositModal} onClose={() => setShowDepositModal(false)} />
-      )}
+                <span className="inline-flex items-center gap-2 rounded-full bg-slate-900/80 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                  {user?.kycStatus === "verified" ? "KYC Verified" : "KYC " + (user?.kycStatus || "unknown")}
+                </span>
+              </div>
 
-      {/* Withdrawal Modal */}
-      {showWithdrawModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="relative w-full max-w-md bg-[#0f172a] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <ArrowDownLeft className="w-5 h-5 text-rose-400" />
-                <h3 className="text-base font-bold text-white">Withdraw Funds (USDT)</h3>
-              </Contact Deposit Desk
-              <button
-                onClick={() => setShowWithdrawModal(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                &times;
-              </button>
+              <div className="space-y-4 text-sm text-slate-300">
+                <div className="rounded-3xl bg-[#08101f] border border-slate-800 p-4">
+                  <div className="text-slate-400 text-[11px] uppercase tracking-[0.16em]">Referral Code</div>
+                  <div className="mt-2 text-white font-semibold">{user?.myReferralCode || "N/A"}</div>
+                </div>
+                <div className="rounded-3xl bg-[#08101f] border border-slate-800 p-4">
+                  <div className="text-slate-400 text-[11px] uppercase tracking-[0.16em]">Email</div>
+                  <div className="mt-2 text-white font-semibold">{user?.email}</div>
+                </div>
+                <div className="rounded-3xl bg-[#08101f] border border-slate-800 p-4">
+                  <div className="text-slate-400 text-[11px] uppercase tracking-[0.16em]">Account Status</div>
+                  <div className="mt-2 text-white font-semibold capitalize">{user?.status || "active"}</div>
+                </div>
+              </div>
             </div>
 
-            {withdrawMsg && (
-              <div
-                className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-                  withdrawMsg.type === "success"
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    : "bg-rose-500/15 text-rose-300 border border-rose-500/30"
-                }`}
-              >
-                {withdrawMsg.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
-                <span>{withdrawMsg.text}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleWithdrawSubmit} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Select Transfer Network</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {["TRC20", "ERC20", "BEP20"].map((net) => (
-                    <button
-                      key={net}
-                      type="button"
-                      onClick={() => setWithdrawNetwork(net)}
-                      className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                        withdrawNetwork === net
-                          ? "bg-[#00ff88]/20 border-[#00ff88] text-[#00ff88]"
-                          : "bg-slate-800 border-slate-700 text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      {net}
-                    </button>
-                  ))}
+            <div className="rounded-3xl border border-slate-800 bg-[#0c1220] p-6 shadow-xl">
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Recent Transactions</h2>
+                  <p className="text-sm text-slate-400">Latest ledger activity from your wallet.</p>
                 </div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-slate-900/80 px-3 py-1 text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {walletData?.transactions.length || 0} records
+                </span>
               </div>
 
-              <div>
-                <label className="block text-slate-300 font-medium mb-1">Destination USDT Wallet Address</label>
-                <input
-                  type="text"
-                  required
-                  value={withdrawAddress}
-                  onChange={(e) => setWithdrawAddress(e.target.value)}
-                  placeholder="e.g. TX7NqQ9xL44Rk... or 0x..."
-                  className="w-full bg-[#121a2d] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder-slate-500 focus:outline-none focus:border-[#00ff88]"
-                />
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-left text-xs font-mono">
+                  <thead>
+                    <tr className="text-slate-500 uppercase text-[10px] tracking-[0.18em] border-b border-slate-800">
+                      <th className="py-3 pr-3">Transaction</th>
+                      <th className="py-3 pr-3">Amount</th>
+                      <th className="py-3 pr-3">Network</th>
+                      <th className="py-3 pr-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {walletData?.transactions.slice(0, 8).map((tx) => (
+                      <tr key={tx.id} className="hover:bg-slate-900/50">
+                        <td className="py-3 pr-3 text-slate-200">
+                          <div className="font-semibold">{tx.type}</div>
+                          <div className="text-[11px] text-slate-500">{new Date(tx.createdAt).toLocaleDateString()}</div>
+                        </td>
+                        <td className={`py-3 pr-3 font-semibold ${tx.amount >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                          {tx.amount >= 0 ? "+" : ""}{tx.amount.toFixed(4)} {tx.asset}
+                        </td>
+                        <td className="py-3 pr-3 text-slate-400">{tx.network}</td>
+                        <td className="py-3 pr-3 text-slate-400 uppercase tracking-[0.12em]">{tx.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-
-              <div>
-                <div className="flex justify-between text-slate-400 mb-1">
-                  <label className="text-slate-300 font-medium">Withdrawal Amount (USDT)</label>
-                  <span>Available: ${availableBal.toFixed(2)}</span>
-                </div>
-                <input
-                  type="number"
-                  step="any"
-                  required
-                  min="20"
-                  value={withdrawAmount}
-                  onChange={(e) => setWithdrawAmount(e.target.value)}
-                  placeholder="Min. 20.00"
-                  className="w-full bg-[#121a2d] border border-slate-800 rounded-xl px-3 py-2 text-white font-mono placeholder-slate-500 focus:outline-none focus:border-[#00ff88]"
-                />
-              </div>
-
-              <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-[11px] space-y-1 text-slate-400">
-                <div className="flex justify-between">
-                  <span>Network Gas Fee:</span>
-                  <span className="font-mono text-white">$2.00 USDT</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>You will receive:</span>
-                  <span className="font-mono text-emerald-400 font-bold">
-                    ${Math.max(0, (Number(withdrawAmount) || 0) - 2).toFixed(2)} USDT
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={isSubmittingWithdraw}
-                  className="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-xs shadow-lg transition-all cursor-pointer"
-                >
-                  {isSubmittingWithdraw ? "Submitting Request..." : "Confirm & Submit Withdrawal"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowWithdrawModal(false)}
-                  className="py-3 px-4 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>Link
-                          href="/support?topic=deposit"
-                          className="px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Deposit
-                        </Link>
-                        <Link
-                          href="/support?topic=withdrawal"
-                          className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
-                        >
-                          Withdraw
-                        </Link
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

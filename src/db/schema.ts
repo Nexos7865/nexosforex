@@ -6,6 +6,8 @@ export const users = pgTable("users", {
   username: text("username").notNull().unique(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  googleId: text("google_id"),
+  authProvider: text("auth_provider").default("email"),
   fullName: text("full_name").default(""),
   avatarUrl: text("avatar_url").default(""),
   role: text("role").default("user").notNull(), // 'user' | 'admin'
@@ -116,16 +118,53 @@ export const positions = pgTable("positions", {
 export const transactions = pgTable("transactions", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),
-  type: text("type").notNull(), // 'DEPOSIT' | 'WITHDRAWAL' | 'TRADE_PROFIT' | 'TRADE_LOSS' | 'REFERRAL_BONUS'
+  type: text("type").notNull(), // 'DEPOSIT' | 'WITHDRAWAL' | 'TRADE_PROFIT' | 'TRADE_LOSS' | 'REFERRAL_BONUS' | 'ADMIN_ADJUSTMENT' | 'WITHDRAWAL_PENDING'
   asset: text("asset").default("USDT").notNull(),
   amount: numeric("amount", { precision: 18, scale: 4 }).notNull(),
   fee: numeric("fee", { precision: 18, scale: 4 }).default("0.0000").notNull(),
+  balanceBefore: numeric("balance_before", { precision: 18, scale: 4 }).default("0.0000").notNull(),
+  balanceAfter: numeric("balance_after", { precision: 18, scale: 4 }).default("0.0000").notNull(),
+  reason: text("reason").default(""),
+  adminId: text("admin_id").default(""),
   status: text("status").default("COMPLETED").notNull(), // 'PENDING' | 'COMPLETED' | 'REJECTED'
-  network: text("network").default("TRC20"), // 'TRC20' | 'ERC20' | 'BEP20'
+  network: text("network").default("TRC20"), // 'TRC20' | 'ERC20' | 'BEP20' | 'ADMIN_SUPPORT' | 'INTERNAL'
   address: text("address"),
   txHash: text("tx_hash"),
   description: text("description").default(""),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Deposit Requests from live chat or support intake
+export const depositRequests = pgTable("deposit_requests", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  amount: numeric("amount", { precision: 18, scale: 4 }).default("0.0000").notNull(),
+  currency: text("currency").default("USDT").notNull(),
+  network: text("network").default("TRC20").notNull(),
+  status: text("status").default("PENDING").notNull(),
+  txHash: text("tx_hash").default(""),
+  notes: text("notes").default(""),
+  adminNotes: text("admin_notes").default(""),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  processedAt: timestamp("processed_at"),
+  processedBy: text("processed_by").default(""),
+});
+
+// Withdrawal Requests initiated by users
+export const withdrawalRequests = pgTable("withdrawal_requests", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  amount: numeric("amount", { precision: 18, scale: 4 }).notNull(),
+  currency: text("currency").default("USDT").notNull(),
+  walletAddress: text("wallet_address").notNull(),
+  network: text("network").default("TRC20").notNull(),
+  status: text("status").default("PENDING").notNull(),
+  notes: text("notes").default(""),
+  txHash: text("tx_hash").default(""),
+  rejectionReason: text("rejection_reason").default(""),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  processedAt: timestamp("processed_at"),
+  processedBy: text("processed_by").default(""),
 });
 
 // Referral Earnings & History
@@ -150,7 +189,30 @@ export const loginHistory = pgTable("login_history", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Live Support Sessions
+export const chatSessions = pgTable("chat_sessions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  category: text("category").default("general").notNull(),
+  status: text("status").default("open").notNull(), // 'open' | 'resolved'
+  assignedAdminId: text("assigned_admin_id"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  closedAt: timestamp("closed_at"),
+});
+
 // Live Support Messages
+export const chatMessages = pgTable("chat_messages", {
+  id: text("id").primaryKey(),
+  sessionId: text("session_id").notNull(),
+  senderId: text("sender_id").notNull(),
+  senderType: text("sender_type").notNull(), // 'user' | 'admin' | 'system'
+  message: text("message").notNull(),
+  attachments: text("attachments"),
+  messageType: text("message_type").default("text").notNull(), // 'text' | 'wallet_address' | 'image' | 'auto'
+  isRead: boolean("is_read").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const supportMessages = pgTable("support_messages", {
   id: text("id").primaryKey(),
   userId: text("user_id").notNull(),

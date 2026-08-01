@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {
   Sliders,
@@ -16,28 +17,28 @@ import {
   Trash2,
   DollarSign,
   AlertCircle,
-  Eye
+  Eye,
+  MessageSquare
 } from "lucide-react";
 
 export default function AdminPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<"kyc" | "invitations" | "users" | "withdrawals">("kyc");
   const [isLoading, setIsLoading] = useState(false);
   const [actionMessage, setActionMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
 
-  // Data states
   const [kycList, setKycList] = useState<any[]>([]);
   const [invitationsList, setInvitationsList] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [withdrawalsList, setWithdrawalsList] = useState<any[]>([]);
 
-  // Create Invitation Code Form
   const [newCodeName, setNewCodeName] = useState("");
   const [newCodeDesc, setNewCodeDesc] = useState("");
   const [newCodeBonus, setNewCodeBonus] = useState("50.00");
   const [newCodeMaxUses, setNewCodeMaxUses] = useState(100);
 
-  // Balance Adjustment Form
   const [selectedUserForBalance, setSelectedUserForBalance] = useState<string | null>(null);
   const [balanceAdjustmentAmount, setBalanceAdjustmentAmount] = useState("");
 
@@ -74,8 +75,26 @@ export default function AdminPage() {
     }
   };
 
+  const loadChatUnreadCount = async () => {
+    try {
+      const res = await fetch("/api/admin/chat");
+      if (res.ok) {
+        const data = await res.json();
+        const total = (data.sessions || []).reduce((sum: number, session: any) => sum + Number(session.unreadCount || 0), 0);
+        setChatUnreadCount(total);
+      }
+    } catch (err) {
+      console.error("Chat badge load error:", err);
+    }
+  };
+
   useEffect(() => {
-    loadAllAdminData();
+    void loadAllAdminData();
+    void loadChatUnreadCount();
+    const interval = setInterval(() => {
+      void loadChatUnreadCount();
+    }, 4000);
+    return () => clearInterval(interval);
   }, []);
 
   // 1. Handle KYC Approve / Reject
@@ -180,13 +199,13 @@ export default function AdminPage() {
   };
 
   // 4. Handle Withdrawal Review
-  const handleWithdrawalAction = async (txId: string, status: "COMPLETED" | "REJECTED") => {
+  const handleWithdrawalAction = async (requestId: string, status: "COMPLETED" | "REJECTED") => {
     try {
       const res = await fetch("/api/admin/withdrawals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          transactionId: txId,
+          requestId,
           status,
           adminNotes: status === "COMPLETED" ? "Payout executed on blockchain" : "Invalid destination or security hold",
         }),

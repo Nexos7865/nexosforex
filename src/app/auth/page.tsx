@@ -96,26 +96,6 @@ function AuthContent() {
     }
   };
 
-  // Handle 1-Click Google Login simulation
-  const handleGoogleLogin = async () => {
-    setIsSubmitting(true);
-    setErrorMsg("");
-    const googleEmail = "google_trader@gmail.com";
-    const res = await login({
-      identifier: googleEmail,
-      isGoogle: true,
-      email: googleEmail,
-      name: "Google Verified Trader",
-    });
-    setIsSubmitting(false);
-
-    if (res.success) {
-      router.push("/");
-    } else {
-      setErrorMsg("Google Sign-In failed.");
-    }
-  };
-
   return (
     <div className="min-h-screen bg-[#070b14] px-4 py-4 sm:px-6 sm:py-6 relative overflow-hidden">
       <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#00ff88]/10 rounded-full blur-3xl pointer-events-none" />
@@ -182,41 +162,6 @@ function AuthContent() {
           </button>
         </div>
 
-        {/* 1-Click Google / Gmail Sign In */}
-        <button
-          onClick={handleGoogleLogin}
-          disabled={isSubmitting}
-          type="button"
-          className="w-full py-2.5 px-4 rounded-xl bg-[#141e34] hover:bg-[#1a2846] border border-slate-700 text-slate-200 font-semibold text-xs transition-all flex items-center justify-center gap-2.5 mb-5 shadow-sm cursor-pointer"
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24">
-            <path
-              fill="#EA4335"
-              d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.9C6.2 7.3 8.9 5 12 5z"
-            />
-            <path
-              fill="#4285F4"
-              d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.3 14.7c-.2-.7-.4-1.5-.4-2.7 0-1.2.2-2 .4-2.7L1.6 6.4C.6 8.4 0 10.6 0 13c0 2.4.6 4.6 1.6 6.6l3.7-4.9z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.3-6.7-5.3L1.6 16C3.5 19.8 7.4 23 12 23z"
-            />
-          </svg>
-          <span>Continue with Google / Gmail</span>
-        </button>
-
-        <div className="relative flex items-center justify-center mb-5">
-          <div className="border-t border-slate-800 w-full" />
-          <span className="bg-[#0d1424] px-3 text-[11px] text-slate-500 uppercase tracking-wider font-semibold absolute">
-            Or with credentials
-          </span>
-        </div>
-
         {/* Error / Success Feedback */}
         {errorMsg && (
           <div className="p-3 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-start gap-2">
@@ -269,7 +214,7 @@ function AuthContent() {
               disabled={isSubmitting}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-[#00ff88] to-[#10b981] hover:from-[#00e67a] hover:to-[#059669] text-black font-extrabold text-xs shadow-[0_0_15px_rgba(0,255,136,0.3)] transition-all flex items-center justify-center gap-2 cursor-pointer mt-2"
             >
-              {isSubmitting ? "Authenticating..." : "Sign In to Terminal"}
+              {isSubmitting ? "Authenticating..." : "Sign In →"}
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

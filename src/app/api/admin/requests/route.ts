@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { supportMessages, transactions, users } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, or, desc } from "drizzle-orm";
 
 export async function GET() {
   try {
     const requests = await db.select()
       .from(supportMessages)
-      .where(supportMessages.category === "deposit" || supportMessages.category === "withdrawal")
+      .where(or(eq(supportMessages.category, "deposit"), eq(supportMessages.category, "withdrawal")))
       .orderBy(desc(supportMessages.createdAt));
 
     return NextResponse.json({ requests });

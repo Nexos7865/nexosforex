@@ -207,7 +207,7 @@ export default function Navbar() {
                             className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
                           >
                             <Users className="w-4 h-4 text-slate-400" />
-                            Affiliate Program ($25+ Bonus)
+                            Affiliate Program
                           </Link>
                           {user.role === "admin" && (
                             <Link

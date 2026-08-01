@@ -1,7 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { supportMessages, users } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { chatMessages, chatSessions, users } from "@/db/schema";
+import { and, desc, eq } from "drizzle-orm";
+
+async function getOrCreateSession(userId: string, category: string) {
+  const existing = await db.select()
+    .from(chatSessions)
+    .where(and(eq(chatSessions.userId, userId), eq(chatSessions.status, "open")))
+    .orderBy(desc(chatSessions.createdAt))
+    .limit(1);
+
+  if (existing[0]) {
+    if (existing[0].category !== category) {
+      await db.update(chatSessions)
+        .set({ category })
+        .where(eq(chatSessions.id, existing[0].id));
+    }
+    return existing[0];
+  }
+
+  const [session] = await db.insert(chatSessions).values({
+    id: `chat_session_${Math.random().toString(36).substring(2, 10)}`,
+    userId,
+    category,
+    status: "open",
+    createdAt: new Date(),
+  }).returning();
+
+  return session;
+}
 
 export async function GET(req: NextRequest) {
   const searchParams = req.nextUrl.searchParams;
@@ -12,12 +39,28 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const messages = await db.select()
-      .from(supportMessages)
-      .where(eq(supportMessages.userId, userId))
-      .orderBy(supportMessages.createdAt);
+    const sessionRecords = await db.select()
+      .from(chatSessions)
+      .where(and(eq(chatSessions.userId, userId), eq(chatSessions.status, "open")))
+      .orderBy(desc(chatSessions.createdAt))
+      .limit(1);
 
-    return NextResponse.json({ messages });
+    if (sessionRecords.length === 0) {
+      return NextResponse.json({ messages: [], session: null, unreadCount: 0 });
+    }
+
+    const session = sessionRecords[0];
+    const messages = await db.select()
+      .from(chatMessages)
+      .where(eq(chatMessages.sessionId, session.id))
+      .orderBy(chatMessages.createdAt);
+
+    const unreadCount = messages.filter((message) => message.senderType === "admin" && !message.isRead).length;
+    await db.update(chatMessages)
+      .set({ isRead: true })
+      .where(and(eq(chatMessages.sessionId, session.id), eq(chatMessages.senderType, "admin"), eq(chatMessages.isRead, false)));
+
+    return NextResponse.json({ messages, session, unreadCount });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -26,56 +69,68 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, message, category = "general" } = body;
+    const { userId, message, category = "general", action = "message", messageType = "text" } = body;
 
-    if (!userId || !message) {
-      return NextResponse.json({ error: "Message content is required" }, { status: 400 });
+    if (!userId) {
+      return NextResponse.json({ error: "Missing userId" }, { status: 400 });
     }
 
     const userRecords = await db.select().from(users).where(eq(users.id, userId)).limit(1);
     const userName = userRecords.length > 0 ? userRecords[0].username : "Trader";
+    const session = await getOrCreateSession(userId, category);
 
-    const userMsgId = "msg_u_" + Math.random().toString(36).substring(2, 10);
-    const [userMsg] = await db.insert(supportMessages).values({
-      id: userMsgId,
-      userId,
-      sender: "user",
-      senderName: userName,
+    if (action === "initialize") {
+      const existingAutoReplies = await db.select()
+        .from(chatMessages)
+        .where(and(eq(chatMessages.sessionId, session.id), eq(chatMessages.messageType, "auto")));
+
+      const shouldSendAutoReply = existingAutoReplies.length === 0 || session.category !== category;
+      if (shouldSendAutoReply) {
+        let botReply = "";
+        const lower = (message || "").toLowerCase();
+
+        if (category === "deposit" || lower.includes("deposit") || lower.includes("fund") || lower.includes("recharge")) {
+          botReply = `Hello ${userName}! 👋 NexosForex support is ready for your OTC deposit request. Share your preferred network and amount and we will help you with the correct wallet or escrow instructions.`;
+        } else if (lower.includes("kyc") || lower.includes("verify") || lower.includes("document")) {
+          botReply = `Hi ${userName}, our compliance desk is ready to review your KYC request. We can help confirm document status and next steps.`;
+        } else if (lower.includes("withdraw") || lower.includes("payout")) {
+          botReply = `Withdrawals are being monitored closely. Share your request details and we will help verify the status and next actions.`;
+        } else {
+          botReply = `Thank you for contacting NexosForex support. A support agent is ready to help with your trading, deposit, withdrawal, or account question.`;
+        }
+
+        const [autoReply] = await db.insert(chatMessages).values({
+          id: `msg_auto_${Math.random().toString(36).substring(2, 10)}`,
+          sessionId: session.id,
+          senderId: "support-system",
+          senderType: "admin",
+          message: botReply,
+          messageType: "auto",
+          isRead: false,
+        }).returning();
+
+        return NextResponse.json({ autoReply, session });
+      }
+
+      return NextResponse.json({ autoReply: null, session });
+    }
+
+    if (!message) {
+      return NextResponse.json({ error: "Message content is required" }, { status: 400 });
+    }
+
+    const normalizedMessageType = messageType === "wallet_address" ? "wallet_address" : "text";
+    const [userMsg] = await db.insert(chatMessages).values({
+      id: `msg_u_${Math.random().toString(36).substring(2, 10)}`,
+      sessionId: session.id,
+      senderId: userId,
+      senderType: "user",
       message,
-      category,
+      messageType: normalizedMessageType,
       isRead: false,
     }).returning();
 
-    // Generate intelligent instant support agent response based on context
-    let botReply = "";
-    const lower = message.toLowerCase();
-
-    if (category === "deposit" || lower.includes("deposit") || lower.includes("fund") || lower.includes("recharge")) {
-      botReply = `Hello ${userName}! 👋 NexosForex automated OTC deposit portal is ready. For direct crypto deposit (USDT TRC20/ERC20) or fast wire bank transfers, please send to our official escrow address or reply with your preferred payment method. A VIP account manager is reviewing this session.`;
-    } else if (lower.includes("kyc") || lower.includes("verify") || lower.includes("document")) {
-      botReply = `Hi ${userName}, our compliance desk reviews KYC submissions 24/7. Once submitted on the KYC page, verification takes typically 10-30 minutes. Let us know if you need to update any document.`;
-    } else if (lower.includes("withdraw") || lower.includes("payout")) {
-      botReply = `Withdrawals are processed instantly upon admin verification. Standard network processing takes under 15 minutes for USDT TRC20.`;
-    } else {
-      botReply = `Thank you for contacting NexosForex 24/7 VIP Trading Support. An institutional account specialist has joined this chat. How can we best assist your trade execution today?`;
-    }
-
-    const agentMsgId = "msg_s_" + Math.random().toString(36).substring(2, 10);
-    const [supportMsg] = await db.insert(supportMessages).values({
-      id: agentMsgId,
-      userId,
-      sender: "support",
-      senderName: "Nexos VIP Concierge",
-      message: botReply,
-      category,
-      isRead: true,
-    }).returning();
-
-    return NextResponse.json({
-      userMessage: userMsg,
-      supportReply: supportMsg,
-    });
-
+    return NextResponse.json({ userMessage: userMsg, session });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }

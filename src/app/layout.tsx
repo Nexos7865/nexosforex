@@ -5,7 +5,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import AppShell from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
-  title: "NexosForex | Institutional Crypto & Forex Trading Terminal",
+  title: "NexosForex - Trading Platform",
   description: "Next-generation trading platform with live charts, multi-asset derivatives, real-time market data, instant VIP OTC deposits, and KYC verification.",
 };
 

@@ -7,7 +7,7 @@ import { seedDatabase } from "@/db/seed";
 export async function GET(req: NextRequest) {
   await seedDatabase();
   const searchParams = req.nextUrl.searchParams;
-  const userId = searchParams.get("userId");
+  const userId = searchParams.get("userId") || req.cookies.get("nexos_user_id")?.value;
 
   if (!userId) {
     return NextResponse.json({ error: "Missing userId" }, { status: 400 });
