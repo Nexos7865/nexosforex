@@ -20,7 +20,8 @@ import {
   ArrowUpRight,
   Menu,
   X,
-  ExternalLink
+  ExternalLink,
+  Pencil
 } from "lucide-react";
 import DepositModal from "@/components/modals/DepositModal";
 
@@ -186,28 +187,28 @@ export default function Navbar() {
 
                         <div className="py-1">
                           <Link
-                            href="/wallet"
+                            href="/profile"
                             onClick={() => setShowProfileMenu(false)}
                             className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
                           >
-                            <Wallet className="w-4 h-4 text-slate-400" />
-                            My Wallet & Balances
+                            <User className="w-4 h-4 text-slate-400" />
+                            View Profile
                           </Link>
                           <Link
-                            href="/kyc"
+                            href="/profile?edit=1"
+                            onClick={() => setShowProfileMenu(false)}
+                            className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+                          >
+                            <Pencil className="w-4 h-4 text-slate-400" />
+                            Edit Profile
+                          </Link>
+                          <Link
+                            href="/profile?tab=security"
                             onClick={() => setShowProfileMenu(false)}
                             className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
                           >
                             <ShieldCheck className="w-4 h-4 text-slate-400" />
-                            KYC Identity Verification
-                          </Link>
-                          <Link
-                            href="/referral"
-                            onClick={() => setShowProfileMenu(false)}
-                            className="flex items-center gap-2 px-4 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
-                          >
-                            <Users className="w-4 h-4 text-slate-400" />
-                            Affiliate Program ($25+ Bonus)
+                            Security Settings
                           </Link>
                           {user.role === "admin" && (
                             <Link
@@ -216,7 +217,7 @@ export default function Navbar() {
                               className="flex items-center gap-2 px-4 py-2 text-xs text-[#00ff88] bg-[#00ff88]/10 hover:bg-[#00ff88]/20 font-semibold"
                             >
                               <Sliders className="w-4 h-4 text-[#00ff88]" />
-                              Admin Control Suite
+                              Admin Panel
                             </Link>
                           )}
                         </div>

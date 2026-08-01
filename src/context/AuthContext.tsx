@@ -23,12 +23,13 @@ export interface UserProfile {
 interface AuthContextType {
   user: UserProfile | null;
   isLoading: boolean;
-  login: (credentials: { identifier: string; password?: string; isGoogle?: boolean; email?: string; name?: string }) => Promise<{ success: boolean; error?: string }>;
+  login: (credentials: { identifier: string; password: string }) => Promise<{ success: boolean; error?: string }>;
   register: (data: { username: string; email: string; password: string; invitationCode: string; fullName?: string }) => Promise<{ success: boolean; error?: string }>;
   quickDemoLogin: (role: "user" | "admin") => Promise<void>;
   logout: () => void;
   refreshUserData: () => Promise<void>;
   updateBalanceLocally: (usdtChange: number, marginChange?: number) => void;
+  updateUserLocally: (patch: Partial<UserProfile>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -123,7 +124,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const login = async (credentials: { identifier: string; password?: string; isGoogle?: boolean; email?: string; name?: string }) => {
+  const updateUserLocally = (patch: Partial<UserProfile>) => {
+    setUser(prev => (prev ? { ...prev, ...patch } : prev));
+  };
+
+  const login = async (credentials: { identifier: string; password: string }) => {
     setIsLoading(true);
     try {
       const res = await fetch("/api/auth/login", {
@@ -182,6 +187,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     setUser(null);
     clearUserSession();
+    if (typeof window !== "undefined") {
+      window.location.href = "/login";
+    }
   };
 
   return (
@@ -195,6 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logout,
         refreshUserData,
         updateBalanceLocally,
+        updateUserLocally,
       }}
     >
       {children}
